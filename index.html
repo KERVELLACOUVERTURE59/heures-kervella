@@ -122,6 +122,7 @@
         <div><label for="f-type">Journée</label>
           <select id="f-type">
             <option value="travail">Travaillée</option>
+            <option value="cfa">CFA (école)</option>
             <option value="intemperie">Intempéries</option>
             <option value="conge">Congé payé</option>
             <option value="maladie">Maladie / AT</option>
@@ -251,7 +252,7 @@
   const GEO_SEARCH = ["https://data.geopf.fr/geocodage/search", "https://api-adresse.data.gouv.fr/search/"];
   const GEO_REVERSE = ["https://data.geopf.fr/geocodage/reverse", "https://api-adresse.data.gouv.fr/reverse/"];
   const ZONES = ["1","2","3","4","5","GD"];
-  const TYPES = { travail:"Travaillée", intemperie:"Intempéries", conge:"Congé payé", maladie:"Maladie / AT", ferie:"Férié", absence:"Absence" };
+  const TYPES = { travail:"Travaillée", cfa:"CFA", intemperie:"Intempéries", conge:"Congé payé", maladie:"Maladie / AT", ferie:"Férié", absence:"Absence" };
 
   const $ = id => document.getElementById(id);
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } };
