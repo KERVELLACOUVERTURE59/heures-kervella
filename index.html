@@ -589,7 +589,7 @@
       <div class="kpi"><div class="l">Paniers repas</div><div class="v">${tot.paniers}</div></div>
       <div class="kpi"><div class="l">Jours transport perso</div><div class="v">${tot.transport}</div></div>
       <div class="kpi" style="grid-column:1/-1"><div class="l">Jours par zone (trajet)</div><div style="font-weight:600">${zoneTxt(tot) || "—"}</div></div>
-      ${abs ? `<div class="kpi" style="grid-column:1/-1"><div class="l">Absences</div><div style="font-weight:600">${abs}</div></div>` : ""}`;
+      ${abs ? `<div class="kpi" style="grid-column:1/-1"><div class="l">Autres jours (CFA, congés, absences…)</div><div style="font-weight:600">${abs}</div></div>` : ""}`;
     $("r-weeks").innerHTML = wk.length ? wk.map(w => `
       <div style="margin-bottom:14px">
         <div style="display:flex;justify-content:space-between;font-weight:650"><span>Semaine ${weekNo(parseD(w.k))} (lun. ${parseD(w.k).toLocaleDateString("fr-FR")})</span><span>${fmtH(w.h)}</span></div>
