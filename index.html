@@ -69,6 +69,10 @@
   .dist{margin-top:8px;padding:10px 12px;border-radius:9px;background:#eef3f8;font-size:14px}
   .dist b{color:var(--brand)}
   .dist.warn{background:#fff3e0;color:#6b4000}
+  .slot{border:1px solid var(--line);border-radius:10px;padding:8px 12px 12px;margin-top:12px}
+  .slot-h{display:flex;justify-content:space-between;align-items:center;font-weight:650}
+  .slot label{margin-top:6px}
+  .clr{border:0;background:#f4f5f7;color:var(--muted);font:inherit;font-size:13px;padding:5px 10px;border-radius:20px}
   .tag.man{background:#fff3e0;color:var(--warn)}
   .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1c2430;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
   .toast.on{opacity:1}
@@ -140,10 +144,19 @@
         <button class="btn sec" id="f-gps" type="button" style="margin-top:8px">📍 Je suis sur le chantier (GPS)</button>
         <div id="f-dist" class="dist hidden"></div>
 
-        <div class="row3">
-          <div><label for="f-debut">Début</label><input type="time" id="f-debut" value="07:30"></div>
-          <div><label for="f-fin">Fin</label><input type="time" id="f-fin" value="16:30"></div>
-          <div><label for="f-pause">Pause min</label><input type="number" id="f-pause" inputmode="numeric" min="0" step="5" value="60"></div>
+        <div class="slot">
+          <div class="slot-h"><span>☀️ Matin</span><button type="button" class="clr" data-clr="m">Pas travaillé</button></div>
+          <div class="row">
+            <div><label for="f-m1">Début</label><input type="time" id="f-m1" value="07:30"></div>
+            <div><label for="f-m2">Fin</label><input type="time" id="f-m2" value="12:00"></div>
+          </div>
+        </div>
+        <div class="slot">
+          <div class="slot-h"><span>🌤️ Après-midi</span><button type="button" class="clr" data-clr="a">Pas travaillé</button></div>
+          <div class="row">
+            <div><label for="f-a1">Début</label><input type="time" id="f-a1" value="13:00"></div>
+            <div><label for="f-a2">Fin</label><input type="time" id="f-a2" value="16:30"></div>
+          </div>
         </div>
 
         <label for="f-zone">Zone de déplacement (calculée automatiquement)</label>
@@ -262,14 +275,24 @@
 
   function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("on"); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("on"),2200); }
 
+  const toMin = t => { const [h,m] = t.split(":").map(Number); return h*60+m; };
+  const span = (a,b) => (a && b) ? Math.max(0, toMin(b)-toMin(a)) : 0;
   function hours(e){
-    if (e.type !== "travail" || !e.debut || !e.fin) return 0;
-    const [h1,m1]=e.debut.split(":").map(Number), [h2,m2]=e.fin.split(":").map(Number);
-    let min = (h2*60+m2) - (h1*60+m1);
-    if (min < 0) min += 24*60;
-    min -= Number(e.pause)||0;
-    return Math.max(0, min/60);
+    if (e.type !== "travail") return 0;
+    if (e.debut !== undefined && e.m1 === undefined) {           // ancien format (début / fin / pause)
+      if (!e.debut || !e.fin) return 0;
+      let min = toMin(e.fin)-toMin(e.debut); if (min<0) min += 1440;
+      return Math.max(0, (min-(Number(e.pause)||0))/60);
+    }
+    return (span(e.m1,e.m2) + span(e.a1,e.a2))/60;
   }
+  function horaires(e){
+    if (e.type !== "travail") return "";
+    if (e.debut !== undefined && e.m1 === undefined) return `${e.debut}–${e.fin} (pause ${e.pause} min)`;
+    const m = e.m1&&e.m2 ? `${e.m1}–${e.m2}` : "", a = e.a1&&e.a2 ? `${e.a1}–${e.a2}` : "";
+    return [m ? "Matin "+m : "", a ? "AM "+a : ""].filter(Boolean).join(" / ");
+  }
+  function badSlot(a,b){ return (a && !b) || (!a && b) || (a && b && toMin(b) <= toMin(a)); }
   function monday(d){ const x=new Date(d); const day=(x.getDay()+6)%7; x.setDate(x.getDate()-day); return x; }
   function weekNo(d){ const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())); const day=t.getUTCDay()||7; t.setUTCDate(t.getUTCDate()+4-day); const y0=new Date(Date.UTC(t.getUTCFullYear(),0,1)); return Math.ceil(((t-y0)/864e5+1)/7); }
 
@@ -408,8 +431,8 @@
       lat: geo ? geo.lat : null, lon: geo ? geo.lon : null,
       distKm: geo ? Math.round(distKm(atelier, geo)*10)/10 : null,
       zoneAuto: zoneAuto,
-      debut: $("f-debut").value, fin: $("f-fin").value,
-      pause: Number($("f-pause").value)||0,
+      m1: $("f-m1").value, m2: $("f-m2").value,
+      a1: $("f-a1").value, a2: $("f-a2").value,
       zone: $("f-zone").value,
       panier: $("f-panier").checked,
       transport: $("f-transport").checked,
@@ -425,7 +448,7 @@
         + (zoneAuto && e.zone!==zoneAuto ? `<br><span style="color:var(--warn)">⚠️ Zone modifiée à la main (calculée : ${zoneAuto}). Ce sera signalé sur le récap.</span>` : "")
       : "";
   }
-  ["f-date","f-type","f-chantier","f-debut","f-fin","f-pause","f-zone","f-panier","f-transport"].forEach(id => {
+  ["f-date","f-type","f-chantier","f-m1","f-m2","f-a1","f-a2","f-zone","f-panier","f-transport"].forEach(id => {
     $(id).addEventListener("input", updatePreview); $(id).addEventListener("change", updatePreview);
   });
   function resetForm(){
@@ -435,9 +458,11 @@
     $("f-type").value = "travail";
     $("f-chantier").value = last?.chantier || "";
     $("f-adresse").value = last?.adresse || "";
-    $("f-debut").value = last?.debut || "07:30";
-    $("f-fin").value = last?.fin || "16:30";
-    $("f-pause").value = last?.pause ?? 60;
+    const lastN = last && last.m1 !== undefined ? last : null;
+    $("f-m1").value = lastN ? lastN.m1 : "07:30";
+    $("f-m2").value = lastN ? lastN.m2 : "12:00";
+    $("f-a1").value = lastN ? lastN.a1 : "13:00";
+    $("f-a2").value = lastN ? lastN.a2 : "16:30";
     $("f-zone").value = last?.zone || "1";
     applyGeo(last && last.lat!=null ? { lat:last.lat, lon:last.lon, label:last.adresse||last.chantier, source:"adresse" } : null, false);
     $("f-panier").checked = last ? last.panier : true;
@@ -451,8 +476,10 @@
   function editEntry(id){
     const e = entries.find(x=>x.id===id); if (!e) return;
     $("f-id").value=e.id; $("f-date").value=e.date; $("f-type").value=e.type;
-    $("f-chantier").value=e.chantier; $("f-debut").value=e.debut; $("f-fin").value=e.fin;
-    $("f-pause").value=e.pause; $("f-zone").value=e.zone; $("f-panier").checked=e.panier;
+    $("f-chantier").value=e.chantier;
+    if (e.m1 !== undefined) { $("f-m1").value=e.m1; $("f-m2").value=e.m2; $("f-a1").value=e.a1; $("f-a2").value=e.a2; }
+    else { $("f-m1").value=e.debut||""; $("f-m2").value=""; $("f-a1").value=""; $("f-a2").value=e.fin||""; toast("Ancienne saisie : recomplétez matin et après-midi"); }
+    $("f-zone").value=e.zone; $("f-panier").checked=e.panier;
     $("f-transport").checked=e.transport; $("f-notes").value=e.notes;
     $("f-adresse").value = e.adresse || "";
     applyGeo(e.lat!=null ? { lat:e.lat, lon:e.lon, label:e.adresse||e.chantier, source:"adresse" } : null, false);
@@ -462,12 +489,18 @@
     show("saisie"); updatePreview();
   }
   $("f-cancel").addEventListener("click", resetForm);
+  document.querySelectorAll("[data-clr]").forEach(b => b.addEventListener("click", () => {
+    const k = b.dataset.clr; $("f-"+k+"1").value = ""; $("f-"+k+"2").value = ""; updatePreview();
+  }));
   $("f-save").addEventListener("click", () => {
     const e = readForm();
     if (!e.date) return toast("Indiquez la date");
     if (e.type==="travail"){
       if (!e.chantier) return toast("Indiquez le chantier");
-      if (hours(e) <= 0) return toast("Vérifiez les horaires");
+      if (badSlot(e.m1,e.m2)) return toast("Vérifiez les horaires du matin");
+      if (badSlot(e.a1,e.a2)) return toast("Vérifiez les horaires de l'après-midi");
+      if (e.m2 && e.a1 && toMin(e.a1) < toMin(e.m2)) return toast("L'après-midi commence avant la fin du matin");
+      if (hours(e) <= 0) return toast("Saisissez au moins le matin ou l'après-midi");
       if (hours(e) > 12) { if (!confirm(`${fmtH(hours(e))} dans la journée : c'est bien ça ?`)) return; }
     }
     const editing = !!$("f-id").value;
@@ -488,7 +521,7 @@
       : `<span class="tag abs">${TYPES[e.type]}</span>`;
     return `<div class="entry" data-id="${e.id}">
       <div><div class="d">${frDate(e.date)}</div>
-        <div class="s">${e.type==="travail" ? esc(e.chantier)+" · "+e.debut+"–"+e.fin+" (pause "+e.pause+" min)" : ""}${e.notes?" · "+esc(e.notes):""}</div>
+        <div class="s">${e.type==="travail" ? esc(e.chantier)+" · "+horaires(e) : ""}${e.notes?" · "+esc(e.notes):""}</div>
         <div>${tags}</div></div>
       <div class="r"><b>${e.type==="travail"?fmtH(h):"—"}</b><br>
         <button class="btn sec" style="padding:6px 10px;margin-top:6px;width:auto;font-size:13px" data-edit="${e.id}">Modifier</button>
@@ -575,11 +608,11 @@
     const q = v => `"${String(v??"").replace(/"/g,'""')}"`;
     const rows = [
       ["KERVELLA COUVERTURE – Feuille d'heures"], ["Salarié", profile.nom], ["Période", parseD(du).toLocaleDateString("fr-FR")+" au "+parseD(au).toLocaleDateString("fr-FR")], [],
-      ["Date","Jour","Type","Chantier","Adresse","Distance atelier (km)","Début","Fin","Pause (min)","Heures","Zone","Zone calculée","Panier","Transport perso","Remarque"]
+      ["Date","Jour","Type","Chantier","Adresse","Distance atelier (km)","Matin début","Matin fin","Après-midi début","Après-midi fin","Heures","Zone","Zone calculée","Panier","Transport perso","Remarque"]
     ];
     list.forEach(e => { rows.push([
       parseD(e.date).toLocaleDateString("fr-FR"), parseD(e.date).toLocaleDateString("fr-FR",{weekday:"long"}), TYPES[e.type],
-      e.type==="travail"?e.chantier:"", e.type==="travail"?(e.adresse||""):"", e.type==="travail"&&e.distKm!=null?num(e.distKm):"", e.type==="travail"?e.debut:"", e.type==="travail"?e.fin:"", e.type==="travail"?e.pause:"",
+      e.type==="travail"?e.chantier:"", e.type==="travail"?(e.adresse||""):"", e.type==="travail"&&e.distKm!=null?num(e.distKm):"", ...(e.type!=="travail" ? ["","","",""] : e.m1!==undefined ? [e.m1,e.m2,e.a1,e.a2] : [e.debut,"","",e.fin+" (pause "+e.pause+" min)"]),
       num(hours(e)), e.type==="travail"?e.zone:"", e.type==="travail"?(e.zoneAuto ? (e.zoneAuto===e.zone ? e.zoneAuto : e.zoneAuto+" (MODIFIÉE)") : "non calculée"):"", e.type==="travail"&&e.panier?1:"", e.type==="travail"&&e.transport?1:"", e.notes ]); });
     rows.push([], ["Semaine","Heures","HS 25 %","HS 50 %"]);
     wk.forEach(w => rows.push(["S"+weekNo(parseD(w.k))+" (lun. "+parseD(w.k).toLocaleDateString("fr-FR")+")", num(w.h), num(w.hs25), num(w.hs50)]));
@@ -622,7 +655,7 @@
       <h1>KERVELLA COUVERTURE – Feuille d'heures</h1>
       <div><b>Salarié :</b> ${esc(profile.nom)} &nbsp; <b>Période :</b> ${parseD(du).toLocaleDateString("fr-FR")} au ${parseD(au).toLocaleDateString("fr-FR")}</div>
       <table style="margin-top:8px"><thead><tr><th>Date</th><th>Type / Chantier</th><th>Horaires</th><th class="n">Heures</th><th>Zone</th><th class="n">Panier</th><th class="n">Transp. perso</th></tr></thead>
-      <tbody>${list.map(e=>{return `<tr><td>${frDate(e.date)}</td><td>${e.type==="travail"?esc(e.chantier):TYPES[e.type]}</td><td>${e.type==="travail"?e.debut+"–"+e.fin+" (−"+e.pause+")":""}</td><td class="n">${e.type==="travail"?num(hours(e)):""}</td><td>${e.type==="travail"?e.zone+(e.distKm!=null?" ("+num(e.distKm)+" km)":"")+(e.zoneAuto&&e.zoneAuto!==e.zone?" *modifiée, calc. "+e.zoneAuto:""):""}</td><td class="n">${e.type==="travail"&&e.panier?"1":""}</td><td class="n">${e.type==="travail"&&e.transport?"1":""}</td></tr>`;}).join("")}</tbody></table>
+      <tbody>${list.map(e=>{return `<tr><td>${frDate(e.date)}</td><td>${e.type==="travail"?esc(e.chantier):TYPES[e.type]}</td><td>${horaires(e)}</td><td class="n">${e.type==="travail"?num(hours(e)):""}</td><td>${e.type==="travail"?e.zone+(e.distKm!=null?" ("+num(e.distKm)+" km)":"")+(e.zoneAuto&&e.zoneAuto!==e.zone?" *modifiée, calc. "+e.zoneAuto:""):""}</td><td class="n">${e.type==="travail"&&e.panier?"1":""}</td><td class="n">${e.type==="travail"&&e.transport?"1":""}</td></tr>`;}).join("")}</tbody></table>
       <table style="margin-top:8px;width:60%"><tbody>
         ${wk.map(w=>`<tr><td>Semaine ${weekNo(parseD(w.k))}</td><td class="n">${num(w.h)} h</td><td class="n">HS25 ${num(w.hs25)}</td><td class="n">HS50 ${num(w.hs50)}</td></tr>`).join("")}
         <tr><td><b>Total heures</b></td><td class="n"><b>${num(tot.h)} h</b></td><td class="n">HS25 ${num(tot.hs25)}</td><td class="n">HS50 ${num(tot.hs50)}</td></tr>
