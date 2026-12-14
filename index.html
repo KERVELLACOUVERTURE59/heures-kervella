@@ -230,6 +230,7 @@
     <div class="card">
       <h2>Données</h2>
       <p class="muted">Les saisies sont stockées uniquement sur ce téléphone.</p>
+      <p class="muted">Version de l'appli : <b>9</b> (14/12/2026)</p>
       <button class="btn bad" id="s-purge">Supprimer les saisies d'une période…</button>
     </div>
   </section>
@@ -681,7 +682,12 @@
 
   // ---------- Init ----------
   fillZones(); fillChantiers(); renderWho(); refineAtelier();
-  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
+  if ("serviceWorker" in navigator && location.protocol === "https:") {
+    navigator.serviceWorker.register("sw.js", { updateViaCache:"none" }).then(r => r.update()).catch(()=>{});
+    // Nouvelle version installée → on recharge une fois pour l'afficher
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => { if (!reloaded && navigator.serviceWorker.controller) { reloaded = true; location.reload(); } });
+  }
   const now = new Date(); $("l-mois").value = `${now.getFullYear()}-${pad(now.getMonth()+1)}`;
   setMonth();
   resetForm();
