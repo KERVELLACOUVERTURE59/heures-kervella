@@ -198,6 +198,8 @@
         <button class="btn sec" id="r-semaine">Cette semaine</button>
         <button class="btn sec" id="r-mois">Ce mois</button>
       </div>
+      <button class="btn" id="r-moisprec">📅 Mois dernier</button>
+      <div class="muted" id="r-label" style="margin-top:10px;text-align:center"></div>
     </div>
     <div class="card">
       <h2>Totaux</h2>
@@ -230,7 +232,7 @@
     <div class="card">
       <h2>Données</h2>
       <p class="muted">Les saisies sont stockées uniquement sur ce téléphone.</p>
-      <p class="muted">Version de l'appli : <b>9</b> (14/12/2026)</p>
+      <p class="muted">Version de l'appli : <b>10</b> (14/12/2026)</p>
       <button class="btn bad" id="s-purge">Supprimer les saisies d'une période…</button>
     </div>
   </section>
@@ -581,6 +583,10 @@
   }
   const zoneTxt = tot => ZONES.filter(z=>tot.zones[z]).map(z=>`Zone ${z} : ${tot.zones[z]} j`).join(" · ");
   function renderRecap(){
+    { const { du, au } = period(); if (du && au) {
+      const a=parseD(du), b=parseD(au), full = a.getDate()===1 && b.getMonth()===a.getMonth() && b.getFullYear()===a.getFullYear() && new Date(b.getFullYear(),b.getMonth(),b.getDate()+1).getDate()===1;
+      $("r-label").textContent = "Période : " + (full ? a.toLocaleDateString("fr-FR",{month:"long",year:"numeric"}) : a.toLocaleDateString("fr-FR")+" au "+b.toLocaleDateString("fr-FR"));
+    } }
     const { wk, tot } = compute();
     const abs = Object.entries(tot.abs).map(([t,n])=>`${TYPES[t]} : ${n} j`).join(" · ");
     $("r-kpis").innerHTML = `
@@ -600,6 +606,8 @@
   function setMonth(){ const d=new Date(); $("r-du").value=iso(new Date(d.getFullYear(),d.getMonth(),1)); $("r-au").value=iso(new Date(d.getFullYear(),d.getMonth()+1,0)); renderRecap(); }
   $("r-semaine").addEventListener("click", setWeek);
   $("r-mois").addEventListener("click", setMonth);
+  function setPrevMonth(){ const d=new Date(); $("r-du").value=iso(new Date(d.getFullYear(),d.getMonth()-1,1)); $("r-au").value=iso(new Date(d.getFullYear(),d.getMonth(),0)); renderRecap(); }
+  $("r-moisprec").addEventListener("click", setPrevMonth);
   $("r-du").addEventListener("change", renderRecap);
   $("r-au").addEventListener("change", renderRecap);
 
