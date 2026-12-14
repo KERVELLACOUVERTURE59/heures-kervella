@@ -230,14 +230,14 @@
   "use strict";
   const LS = { entries:"kc_entries_v1", profile:"kc_profile_v1" };
 
-  const ZONE_KM = { "1A":"0 – 5 km", "1B":"5 – 10 km", "2":"10 – 20 km", "3":"20 – 30 km", "4":"30 – 40 km", "5":"40 – 50 km", "GD":"plus de 50 km – grand déplacement" };
-  const ZONE_LIMITS = [[5,"1A"],[10,"1B"],[20,"2"],[30,"3"],[40,"4"],[50,"5"]];
+  const ZONE_KM = { "1":"0 – 10 km", "2":"10 – 20 km", "3":"20 – 30 km", "4":"30 – 40 km", "5":"40 – 50 km", "GD":"plus de 50 km – grand déplacement" };
+  const ZONE_LIMITS = [[10,"1"],[20,"2"],[30,"3"],[40,"4"],[50,"5"]];
   // Atelier : 26 rue Gambetta, 59000 Lille. Coordonnées approximatives, affinées au 1er lancement avec la Base Adresse Nationale.
   const ATELIER_ADR = "26 rue Gambetta 59000 Lille";
   let atelier = JSON.parse(localStorage.getItem("kc_atelier_v1") || "null") || { lat:50.6322, lon:3.0565, precis:false };
   const GEO_SEARCH = ["https://data.geopf.fr/geocodage/search", "https://api-adresse.data.gouv.fr/search/"];
   const GEO_REVERSE = ["https://data.geopf.fr/geocodage/reverse", "https://api-adresse.data.gouv.fr/reverse/"];
-  const ZONES = ["1A","1B","2","3","4","5","GD"];
+  const ZONES = ["1","2","3","4","5","GD"];
   const TYPES = { travail:"Travaillée", intemperie:"Intempéries", conge:"Congé payé", maladie:"Maladie / AT", ferie:"Férié", absence:"Absence" };
 
   const $ = id => document.getElementById(id);
@@ -245,6 +245,11 @@
   const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 
   let entries = load(LS.entries, []);
+  // Anciennes zones 1A / 1B → zone 1 (barème du service paie)
+  if (entries.some(e => e.zone==="1A" || e.zone==="1B" || e.zoneAuto==="1A" || e.zoneAuto==="1B")) {
+    entries.forEach(e => { if (e.zone==="1A"||e.zone==="1B") e.zone="1"; if (e.zoneAuto==="1A"||e.zoneAuto==="1B") e.zoneAuto="1"; });
+    localStorage.setItem(LS.entries, JSON.stringify(entries));
+  }
   let profile = load(LS.profile, { nom:"" });
 
   const fmtH = h => h.toFixed(2).replace(".", ",") + " h";
@@ -433,7 +438,7 @@
     $("f-debut").value = last?.debut || "07:30";
     $("f-fin").value = last?.fin || "16:30";
     $("f-pause").value = last?.pause ?? 60;
-    $("f-zone").value = last?.zone || "1B";
+    $("f-zone").value = last?.zone || "1";
     applyGeo(last && last.lat!=null ? { lat:last.lat, lon:last.lon, label:last.adresse||last.chantier, source:"adresse" } : null, false);
     $("f-panier").checked = last ? last.panier : true;
     $("f-transport").checked = last ? last.transport : false;
