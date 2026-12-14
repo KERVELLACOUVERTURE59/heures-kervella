@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f3a5f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Heures KC">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Feuille d'heures – Kervella Couverture</title>
+<style>
+  :root{
+    --bg:#f4f5f7; --card:#fff; --ink:#1c2430; --muted:#6b7380; --line:#dde1e6;
+    --brand:#1f3a5f; --brand-2:#2d5a8c; --ok:#1d7a46; --warn:#b26a00; --bad:#b3261e;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  header{background:var(--brand);color:#fff;padding:14px 16px calc(14px) ;padding-top:max(14px,env(safe-area-inset-top))}
+  header h1{margin:0;font-size:18px;font-weight:650}
+  header .who{font-size:13px;opacity:.85;margin-top:2px}
+  nav{display:flex;background:var(--brand-2);position:sticky;top:0;z-index:5}
+  nav button{flex:1;border:0;background:none;color:#cfdbe9;padding:12px 4px;font-size:14px;font-weight:600}
+  nav button.on{color:#fff;box-shadow:inset 0 -3px 0 #fff}
+  main{padding:14px;max-width:720px;margin:0 auto;padding-bottom:80px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+  .card h2{font-size:16px;margin:0 0 10px}
+  label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px;font-weight:600}
+  input,select,textarea{width:100%;font:inherit;padding:11px 12px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink)}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--brand-2);outline-offset:-1px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .row3{display:grid;grid-template-columns:1fr 1fr .8fr;gap:8px}
+  .row>*,.row3>*{min-width:0}
+  .chk{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:9px;margin-top:10px;font-size:15px;color:var(--ink);font-weight:500}
+  .chk input{width:22px;height:22px;flex:none}
+  .btn{display:block;width:100%;border:0;border-radius:10px;padding:14px;font:inherit;font-weight:650;background:var(--brand);color:#fff;margin-top:14px}
+  .btn.sec{background:#e8edf3;color:var(--brand)}
+  .btn.bad{background:#fbe9e7;color:var(--bad)}
+  .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .total{display:flex;justify-content:space-between;align-items:baseline;padding:10px 12px;background:#eef3f8;border-radius:9px;margin-top:12px;font-weight:600}
+  .total b{font-size:20px;color:var(--brand)}
+  .entry{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-top:1px solid var(--line)}
+  .entry:first-child{border-top:0}
+  .entry .d{font-weight:650}
+  .entry .s{font-size:13px;color:var(--muted)}
+  .entry .r{text-align:right;white-space:nowrap}
+  .entry .r b{font-size:17px}
+  .tag{display:inline-block;font-size:12px;padding:2px 7px;border-radius:20px;background:#eef3f8;color:var(--brand);margin-right:4px;margin-top:4px}
+  .tag.abs{background:#fff3e0;color:var(--warn)}
+  .muted{color:var(--muted);font-size:13px}
+  .alert{padding:10px 12px;border-radius:9px;font-size:14px;margin-bottom:12px}
+  .alert.warn{background:#fff3e0;color:#6b4000;border:1px solid #f3d19c}
+  .alert.ok{background:#e6f4ec;color:#0f4d2b;border:1px solid #a9d8bd}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left}
+  th{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.02em}
+  td.n,th.n{text-align:right}
+  .kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .kpi{background:#eef3f8;border-radius:10px;padding:10px 12px}
+  .kpi .l{font-size:12px;color:var(--muted);font-weight:600}
+  .kpi .v{font-size:20px;font-weight:700;color:var(--brand);font-variant-numeric:tabular-nums}
+  .hidden{display:none!important}
+  .ac{position:relative}
+  .sugg{position:absolute;left:0;right:0;top:100%;background:#fff;border:1px solid var(--line);border-radius:9px;margin-top:4px;box-shadow:0 6px 18px rgba(0,0,0,.12);z-index:10;overflow:hidden}
+  .sugg button{display:block;width:100%;text-align:left;border:0;background:none;padding:11px 12px;font:inherit;font-size:15px;border-top:1px solid var(--line)}
+  .sugg button:first-child{border-top:0}
+  .sugg small{color:var(--muted)}
+  .dist{margin-top:8px;padding:10px 12px;border-radius:9px;background:#eef3f8;font-size:14px}
+  .dist b{color:var(--brand)}
+  .dist.warn{background:#fff3e0;color:#6b4000}
+  .tag.man{background:#fff3e0;color:var(--warn)}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1c2430;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+  .toast.on{opacity:1}
+  #print{display:none}
+  @media print{
+    body{background:#fff}
+    header,nav,main,.toast{display:none!important}
+    #print{display:block;padding:10mm;font-size:11pt}
+    #print h1{font-size:16pt;margin:0 0 4px}
+    #print table{font-size:10pt}
+    #print .sig{display:grid;grid-template-columns:1fr 1fr;gap:20mm;margin-top:14mm}
+    #print .sig div{border-top:1px solid #000;padding-top:4px;font-size:10pt}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Kervella Couverture – Feuille d'heures</h1>
+  <div class="who" id="who">—</div>
+</header>
+<nav>
+  <button data-tab="saisie" class="on">Saisie</button>
+  <button data-tab="liste">Mes jours</button>
+  <button data-tab="recap">Récap</button>
+  <button data-tab="reglages">Réglages</button>
+</nav>
+
+<main>
+  <!-- PROFIL (1er lancement) -->
+  <section id="tab-profil" class="hidden">
+    <div class="card">
+      <h2>Bienvenue 👋</h2>
+      <p class="muted">Saisissez votre nom une seule fois. Vos saisies restent sur votre téléphone jusqu'à l'envoi du récap.</p>
+      <label for="p-nom">Nom et prénom</label>
+      <input id="p-nom" autocomplete="name" placeholder="ex : Dupont Jean">
+      <button class="btn" id="p-save">Commencer</button>
+    </div>
+  </section>
+
+  <!-- SAISIE -->
+  <section id="tab-saisie">
+    <div class="card">
+      <h2 id="f-title">Nouvelle journée</h2>
+      <input type="hidden" id="f-id">
+      <div class="row">
+        <div><label for="f-date">Date</label><input type="date" id="f-date"></div>
+        <div><label for="f-type">Journée</label>
+          <select id="f-type">
+            <option value="travail">Travaillée</option>
+            <option value="intemperie">Intempéries</option>
+            <option value="conge">Congé payé</option>
+            <option value="maladie">Maladie / AT</option>
+            <option value="ferie">Jour férié</option>
+            <option value="absence">Absence autre</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="f-work">
+        <label for="f-chantier">Chantier (nom du client)</label>
+        <input id="f-chantier" list="chantiers" placeholder="ex : Martin">
+        <datalist id="chantiers"></datalist>
+
+        <label for="f-adresse">Adresse du chantier</label>
+        <div class="ac">
+          <input id="f-adresse" autocomplete="off" placeholder="ex : 12 rue Nationale, Arras">
+          <div id="f-sugg" class="sugg hidden"></div>
+        </div>
+        <button class="btn sec" id="f-gps" type="button" style="margin-top:8px">📍 Je suis sur le chantier (GPS)</button>
+        <div id="f-dist" class="dist hidden"></div>
+
+        <div class="row3">
+          <div><label for="f-debut">Début</label><input type="time" id="f-debut" value="07:30"></div>
+          <div><label for="f-fin">Fin</label><input type="time" id="f-fin" value="16:30"></div>
+          <div><label for="f-pause">Pause min</label><input type="number" id="f-pause" inputmode="numeric" min="0" step="5" value="60"></div>
+        </div>
+
+        <label for="f-zone">Zone de déplacement (calculée automatiquement)</label>
+        <select id="f-zone"></select>
+
+        <label class="chk"><input type="checkbox" id="f-panier" checked> Panier repas (repas pris sur chantier)</label>
+        <label class="chk"><input type="checkbox" id="f-transport"> Venu par mes propres moyens (indemnité de transport)</label>
+      </div>
+
+      <label for="f-notes">Remarque (facultatif)</label>
+      <textarea id="f-notes" rows="2" placeholder="ex : livraison matériaux, attente grue…"></textarea>
+
+      <div class="total"><span>Heures de la journée</span><b id="f-heures">0,00 h</b></div>
+      <div class="muted" id="f-indem" style="margin-top:6px"></div>
+
+      <button class="btn" id="f-save">Enregistrer la journée</button>
+      <button class="btn sec hidden" id="f-cancel">Annuler la modification</button>
+    </div>
+  </section>
+
+  <!-- LISTE -->
+  <section id="tab-liste" class="hidden">
+    <div class="card">
+      <label for="l-mois" style="margin-top:0">Mois</label>
+      <input type="month" id="l-mois">
+    </div>
+    <div class="card" id="l-list"></div>
+  </section>
+
+  <!-- RECAP -->
+  <section id="tab-recap" class="hidden">
+    <div class="card">
+      <div class="row">
+        <div><label for="r-du" style="margin-top:0">Du</label><input type="date" id="r-du"></div>
+        <div><label for="r-au" style="margin-top:0">Au</label><input type="date" id="r-au"></div>
+      </div>
+      <div class="btns">
+        <button class="btn sec" id="r-semaine">Cette semaine</button>
+        <button class="btn sec" id="r-mois">Ce mois</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Totaux</h2>
+      <div class="kpis" id="r-kpis"></div>
+      <p class="muted" style="margin-top:10px">Heures sup calculées par semaine (lundi→dimanche) au-delà de 35 h : 25 % de la 36ᵉ à la 43ᵉ heure, 50 % au-delà.</p>
+    </div>
+    <div class="card">
+      <h2>Détail par semaine</h2>
+      <div id="r-weeks"></div>
+    </div>
+    <div class="card">
+      <h2>Envoyer au patron</h2>
+      <button class="btn" id="r-share">📤 Partager le récap (mail, WhatsApp…)</button>
+      <div class="btns">
+        <button class="btn sec" id="r-csv">Fichier Excel</button>
+        <button class="btn sec" id="r-print">PDF / Imprimer</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- REGLAGES -->
+  <section id="tab-reglages" class="hidden">
+    <div class="card">
+      <h2>Mon profil</h2>
+      <label for="s-nom">Nom et prénom</label>
+      <input id="s-nom">
+      <button class="btn sec" id="s-nom-save">Enregistrer le nom</button>
+    </div>
+
+
+    <div class="card">
+      <h2>Données</h2>
+      <p class="muted">Les saisies sont stockées uniquement sur ce téléphone.</p>
+      <button class="btn bad" id="s-purge">Supprimer les saisies d'une période…</button>
+    </div>
+  </section>
+</main>
+
+<div id="print"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  "use strict";
+  const LS = { entries:"kc_entries_v1", profile:"kc_profile_v1" };
+
+  const ZONE_KM = { "1A":"0 – 5 km", "1B":"5 – 10 km", "2":"10 – 20 km", "3":"20 – 30 km", "4":"30 – 40 km", "5":"40 – 50 km", "GD":"plus de 50 km – grand déplacement" };
+  const ZONE_LIMITS = [[5,"1A"],[10,"1B"],[20,"2"],[30,"3"],[40,"4"],[50,"5"]];
+  // Atelier : 26 rue Gambetta, 59000 Lille. Coordonnées approximatives, affinées au 1er lancement avec la Base Adresse Nationale.
+  const ATELIER_ADR = "26 rue Gambetta 59000 Lille";
+  let atelier = JSON.parse(localStorage.getItem("kc_atelier_v1") || "null") || { lat:50.6322, lon:3.0565, precis:false };
+  const GEO_SEARCH = ["https://data.geopf.fr/geocodage/search", "https://api-adresse.data.gouv.fr/search/"];
+  const GEO_REVERSE = ["https://data.geopf.fr/geocodage/reverse", "https://api-adresse.data.gouv.fr/reverse/"];
+  const ZONES = ["1A","1B","2","3","4","5","GD"];
+  const TYPES = { travail:"Travaillée", intemperie:"Intempéries", conge:"Congé payé", maladie:"Maladie / AT", ferie:"Férié", absence:"Absence" };
+
+  const $ = id => document.getElementById(id);
+  const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } };
+  const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+
+  let entries = load(LS.entries, []);
+  let profile = load(LS.profile, { nom:"" });
+
+  const fmtH = h => h.toFixed(2).replace(".", ",") + " h";
+  const num = v => (Math.round(v*100)/100).toFixed(2).replace(".", ",");
+  const pad = n => String(n).padStart(2,"0");
+  const iso = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  const parseD = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); };
+  const frDate = s => parseD(s).toLocaleDateString("fr-FR", { weekday:"short", day:"2-digit", month:"2-digit" });
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+  function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("on"); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("on"),2200); }
+
+  function hours(e){
+    if (e.type !== "travail" || !e.debut || !e.fin) return 0;
+    const [h1,m1]=e.debut.split(":").map(Number), [h2,m2]=e.fin.split(":").map(Number);
+    let min = (h2*60+m2) - (h1*60+m1);
+    if (min < 0) min += 24*60;
+    min -= Number(e.pause)||0;
+    return Math.max(0, min/60);
+  }
+  function monday(d){ const x=new Date(d); const day=(x.getDay()+6)%7; x.setDate(x.getDate()-day); return x; }
+  function weekNo(d){ const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())); const day=t.getUTCDay()||7; t.setUTCDate(t.getUTCDate()+4-day); const y0=new Date(Date.UTC(t.getUTCFullYear(),0,1)); return Math.ceil(((t-y0)/864e5+1)/7); }
+
+  // ---------- Onglets ----------
+  function show(tab){
+    document.querySelectorAll("main > section").forEach(s => s.classList.add("hidden"));
+    $("tab-"+tab).classList.remove("hidden");
+    document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab===tab));
+    if (tab==="liste") renderList();
+    if (tab==="recap") renderRecap();
+    if (tab==="reglages") renderSettings();
+    window.scrollTo(0,0);
+  }
+  document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => {
+    if (!profile.nom) return;
+    show(b.dataset.tab);
+  }));
+
+  function renderWho(){ $("who").textContent = profile.nom ? profile.nom : "Profil à renseigner"; }
+
+  // ---------- Profil ----------
+  $("p-save").addEventListener("click", () => {
+    const n = $("p-nom").value.trim();
+    if (!n) return toast("Indiquez votre nom");
+    profile.nom = n; save(LS.profile, profile); renderWho(); show("saisie");
+  });
+
+  // ---------- Géolocalisation ----------
+  function distKm(a, b){
+    const R=6371, r=x=>x*Math.PI/180;
+    const dLat=r(b.lat-a.lat), dLon=r(b.lon-a.lon);
+    const h=Math.sin(dLat/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLon/2)**2;
+    return 2*R*Math.asin(Math.sqrt(h));
+  }
+  function zoneFor(d){ for (const [max,z] of ZONE_LIMITS) if (d < max) return z; return "GD"; }
+  async function geoFetch(urls, params){
+    const qs = new URLSearchParams(params).toString();
+    for (const u of urls){
+      try {
+        const ctl = new AbortController(); const t = setTimeout(()=>ctl.abort(), 6000);
+        const r = await fetch(u+"?"+qs, { signal:ctl.signal }); clearTimeout(t);
+        if (r.ok) { const j = await r.json(); if (j && Array.isArray(j.features)) return j.features; }
+      } catch {}
+    }
+    return null;
+  }
+  async function refineAtelier(){
+    if (atelier.precis) return;
+    const f = await geoFetch(GEO_SEARCH, { q:ATELIER_ADR, limit:1 });
+    const x = f && f[0];
+    if (x && x.properties && String(x.properties.postcode||"").startsWith("59") && (x.properties.score ?? 1) > 0.6){
+      atelier = { lat:x.geometry.coordinates[1], lon:x.geometry.coordinates[0], precis:true };
+      localStorage.setItem("kc_atelier_v1", JSON.stringify(atelier));
+      if (geo) applyGeo(geo, false);
+    }
+  }
+
+  let geo = null;          // { lat, lon, label, source } du chantier saisi
+  let zoneAuto = null;     // zone calculée
+  function applyGeo(g, setZone = true){
+    geo = g;
+    const box = $("f-dist");
+    if (!g){ zoneAuto = null; box.classList.add("hidden"); updatePreview(); return; }
+    const d = distKm(atelier, g); zoneAuto = zoneFor(d);
+    if (setZone) $("f-zone").value = zoneAuto;
+    const limite = ZONE_LIMITS.some(([m]) => Math.abs(d-m) < 0.5);
+    box.classList.remove("hidden");
+    box.classList.toggle("warn", zoneAuto==="GD");
+    box.innerHTML = `${g.source==="gps"?"📍 Position GPS":"📌 "+esc(g.label)}<br>
+      <b>≈ ${d.toFixed(1).replace(".",",")} km</b> à vol d'oiseau de l'atelier → <b>Zone ${zoneAuto}</b>
+      ${zoneAuto==="GD" ? "<br>⚠️ Plus de 50 km : grand déplacement, prévenez le patron." : ""}
+      ${limite ? "<br><small>Proche d'une limite de zone.</small>" : ""}`;
+    updatePreview();
+  }
+  let suggTimer = null, suggSeq = 0;
+  $("f-adresse").addEventListener("input", () => {
+    geo = null; zoneAuto = null; $("f-dist").classList.add("hidden");
+    clearTimeout(suggTimer);
+    const q = $("f-adresse").value.trim();
+    if (q.length < 4) { $("f-sugg").classList.add("hidden"); return; }
+    suggTimer = setTimeout(async () => {
+      const seq = ++suggSeq;
+      const f = await geoFetch(GEO_SEARCH, { q, limit:5, autocomplete:1, lat:atelier.lat, lon:atelier.lon });
+      if (seq !== suggSeq) return;
+      const box = $("f-sugg");
+      if (!f) { box.innerHTML = `<button type="button" disabled>Pas de réseau : choisissez la zone à la main ou utilisez le GPS</button>`; box.classList.remove("hidden"); return; }
+      if (!f.length) { box.innerHTML = `<button type="button" disabled>Adresse introuvable</button>`; box.classList.remove("hidden"); return; }
+      box.innerHTML = f.map((x,i) => `<button type="button" data-i="${i}">${esc(x.properties.name || x.properties.label)}<br><small>${esc(x.properties.postcode||"")} ${esc(x.properties.city||"")}</small></button>`).join("");
+      box._f = f; box.classList.remove("hidden");
+    }, 300);
+  });
+  $("f-sugg").addEventListener("click", ev => {
+    const b = ev.target.closest("button[data-i]"); if (!b) return;
+    const x = $("f-sugg")._f[Number(b.dataset.i)];
+    $("f-adresse").value = x.properties.label;
+    $("f-sugg").classList.add("hidden");
+    applyGeo({ lat:x.geometry.coordinates[1], lon:x.geometry.coordinates[0], label:x.properties.label, source:"adresse" });
+  });
+  document.addEventListener("click", ev => { if (!ev.target.closest(".ac")) $("f-sugg").classList.add("hidden"); });
+  $("f-gps").addEventListener("click", () => {
+    if (!navigator.geolocation) return toast("GPS non disponible sur ce téléphone");
+    $("f-gps").textContent = "📍 Recherche de la position…"; $("f-gps").disabled = true;
+    navigator.geolocation.getCurrentPosition(async pos => {
+      $("f-gps").textContent = "📍 Je suis sur le chantier (GPS)"; $("f-gps").disabled = false;
+      const g = { lat:pos.coords.latitude, lon:pos.coords.longitude, label:"Position GPS", source:"gps" };
+      applyGeo(g);
+      const f = await geoFetch(GEO_REVERSE, { lat:g.lat, lon:g.lon, limit:1 });
+      if (f && f[0] && geo === g) { g.label = f[0].properties.label; $("f-adresse").value = g.label; }
+    }, err => {
+      $("f-gps").textContent = "📍 Je suis sur le chantier (GPS)"; $("f-gps").disabled = false;
+      toast(err.code===1 ? "Autorisez la localisation pour cette appli" : "Position introuvable, réessayez dehors");
+    }, { enableHighAccuracy:true, timeout:15000, maximumAge:60000 });
+  });
+  // Chantier déjà connu → on reprend son adresse et sa zone
+  $("f-chantier").addEventListener("change", () => {
+    const n = $("f-chantier").value.trim().toLowerCase(); if (!n) return;
+    const prev = entries.filter(e => e.chantier && e.chantier.toLowerCase()===n && e.lat!=null).pop();
+    if (prev){ $("f-adresse").value = prev.adresse || ""; applyGeo({ lat:prev.lat, lon:prev.lon, label:prev.adresse||prev.chantier, source:"adresse" }); }
+  });
+
+  // ---------- Saisie ----------
+  function fillZones(){
+    $("f-zone").innerHTML = ZONES.map(z => `<option value="${z}">Zone ${z} (${ZONE_KM[z]})</option>`).join("");
+  }
+  function fillChantiers(){
+    const names = [...new Set(entries.map(e => e.chantier).filter(Boolean))].slice(-30);
+    $("chantiers").innerHTML = names.map(n => `<option value="${esc(n)}">`).join("");
+  }
+  function readForm(){
+    return {
+      id: $("f-id").value || (Date.now().toString(36)+Math.random().toString(36).slice(2,6)),
+      date: $("f-date").value,
+      type: $("f-type").value,
+      chantier: $("f-chantier").value.trim(),
+      adresse: $("f-adresse").value.trim(),
+      lat: geo ? geo.lat : null, lon: geo ? geo.lon : null,
+      distKm: geo ? Math.round(distKm(atelier, geo)*10)/10 : null,
+      zoneAuto: zoneAuto,
+      debut: $("f-debut").value, fin: $("f-fin").value,
+      pause: Number($("f-pause").value)||0,
+      zone: $("f-zone").value,
+      panier: $("f-panier").checked,
+      transport: $("f-transport").checked,
+      notes: $("f-notes").value.trim()
+    };
+  }
+  function updatePreview(){
+    const e = readForm();
+    $("f-work").classList.toggle("hidden", e.type!=="travail");
+    $("f-heures").textContent = fmtH(hours(e));
+    $("f-indem").innerHTML = e.type==="travail"
+      ? `Zone ${e.zone} · ${e.panier?"1 panier":"pas de panier"}${e.transport?" · transport perso":""}`
+        + (zoneAuto && e.zone!==zoneAuto ? `<br><span style="color:var(--warn)">⚠️ Zone modifiée à la main (calculée : ${zoneAuto}). Ce sera signalé sur le récap.</span>` : "")
+      : "";
+  }
+  ["f-date","f-type","f-chantier","f-debut","f-fin","f-pause","f-zone","f-panier","f-transport"].forEach(id => {
+    $(id).addEventListener("input", updatePreview); $(id).addEventListener("change", updatePreview);
+  });
+  function resetForm(){
+    const last = entries.filter(e=>e.type==="travail").sort((a,b)=>a.date<b.date?1:-1)[0];
+    $("f-id").value = "";
+    $("f-date").value = iso(new Date());
+    $("f-type").value = "travail";
+    $("f-chantier").value = last?.chantier || "";
+    $("f-adresse").value = last?.adresse || "";
+    $("f-debut").value = last?.debut || "07:30";
+    $("f-fin").value = last?.fin || "16:30";
+    $("f-pause").value = last?.pause ?? 60;
+    $("f-zone").value = last?.zone || "1B";
+    applyGeo(last && last.lat!=null ? { lat:last.lat, lon:last.lon, label:last.adresse||last.chantier, source:"adresse" } : null, false);
+    $("f-panier").checked = last ? last.panier : true;
+    $("f-transport").checked = last ? last.transport : false;
+    $("f-notes").value = "";
+    $("f-title").textContent = "Nouvelle journée";
+    $("f-save").textContent = "Enregistrer la journée";
+    $("f-cancel").classList.add("hidden");
+    updatePreview();
+  }
+  function editEntry(id){
+    const e = entries.find(x=>x.id===id); if (!e) return;
+    $("f-id").value=e.id; $("f-date").value=e.date; $("f-type").value=e.type;
+    $("f-chantier").value=e.chantier; $("f-debut").value=e.debut; $("f-fin").value=e.fin;
+    $("f-pause").value=e.pause; $("f-zone").value=e.zone; $("f-panier").checked=e.panier;
+    $("f-transport").checked=e.transport; $("f-notes").value=e.notes;
+    $("f-adresse").value = e.adresse || "";
+    applyGeo(e.lat!=null ? { lat:e.lat, lon:e.lon, label:e.adresse||e.chantier, source:"adresse" } : null, false);
+    $("f-title").textContent = "Modifier le " + frDate(e.date);
+    $("f-save").textContent = "Enregistrer les modifications";
+    $("f-cancel").classList.remove("hidden");
+    show("saisie"); updatePreview();
+  }
+  $("f-cancel").addEventListener("click", resetForm);
+  $("f-save").addEventListener("click", () => {
+    const e = readForm();
+    if (!e.date) return toast("Indiquez la date");
+    if (e.type==="travail"){
+      if (!e.chantier) return toast("Indiquez le chantier");
+      if (hours(e) <= 0) return toast("Vérifiez les horaires");
+      if (hours(e) > 12) { if (!confirm(`${fmtH(hours(e))} dans la journée : c'est bien ça ?`)) return; }
+    }
+    const editing = !!$("f-id").value;
+    const dup = entries.find(x => x.date===e.date && x.id!==e.id);
+    if (dup && !confirm("Une journée existe déjà à cette date. L'enregistrer quand même (2 lignes ce jour-là) ?")) return;
+    entries = entries.filter(x => x.id!==e.id); entries.push(e);
+    entries.sort((a,b)=> a.date<b.date?-1:a.date>b.date?1:0);
+    save(LS.entries, entries); fillChantiers();
+    toast(editing ? "Modification enregistrée ✔" : "Journée enregistrée ✔");
+    resetForm();
+  });
+
+  // ---------- Liste ----------
+  function entryHTML(e){
+    const h = hours(e);
+    const tags = e.type==="travail"
+      ? `<span class="tag">Zone ${esc(e.zone)}${e.distKm!=null?" · "+String(e.distKm).replace(".",",")+" km":""}</span>${e.zoneAuto && e.zoneAuto!==e.zone?'<span class="tag man">Zone modifiée</span>':""}${e.panier?'<span class="tag">Panier</span>':""}${e.transport?'<span class="tag">Transport</span>':""}`
+      : `<span class="tag abs">${TYPES[e.type]}</span>`;
+    return `<div class="entry" data-id="${e.id}">
+      <div><div class="d">${frDate(e.date)}</div>
+        <div class="s">${e.type==="travail" ? esc(e.chantier)+" · "+e.debut+"–"+e.fin+" (pause "+e.pause+" min)" : ""}${e.notes?" · "+esc(e.notes):""}</div>
+        <div>${tags}</div></div>
+      <div class="r"><b>${e.type==="travail"?fmtH(h):"—"}</b><br>
+        <button class="btn sec" style="padding:6px 10px;margin-top:6px;width:auto;font-size:13px" data-edit="${e.id}">Modifier</button>
+        <button class="btn bad" style="padding:6px 10px;margin-top:6px;width:auto;font-size:13px" data-del="${e.id}">Suppr.</button>
+      </div></div>`;
+  }
+  function renderList(){
+    const m = $("l-mois").value;
+    const list = entries.filter(e => e.date.startsWith(m));
+    const tot = list.reduce((s,e)=>s+hours(e),0);
+    $("l-list").innerHTML = list.length
+      ? list.map(entryHTML).join("") + `<div class="total"><span>Total du mois</span><b>${fmtH(tot)}</b></div>`
+      : `<p class="muted">Aucune journée saisie pour ce mois.</p>`;
+  }
+  $("l-mois").addEventListener("change", renderList);
+  $("l-list").addEventListener("click", ev => {
+    const ed = ev.target.dataset.edit, del = ev.target.dataset.del;
+    if (ed) editEntry(ed);
+    if (del){
+      const e = entries.find(x=>x.id===del);
+      if (confirm(`Supprimer la journée du ${frDate(e.date)} ?`)){
+        entries = entries.filter(x=>x.id!==del); save(LS.entries, entries); renderList(); toast("Journée supprimée");
+      }
+    }
+  });
+
+  // ---------- Récap ----------
+  function period(){ return { du:$("r-du").value, au:$("r-au").value }; }
+  function compute(){
+    const { du, au } = period();
+    const list = entries.filter(e => e.date>=du && e.date<=au);
+    const weeks = new Map();
+    list.forEach(e => {
+      const k = iso(monday(parseD(e.date)));
+      if (!weeks.has(k)) weeks.set(k, []);
+      weeks.get(k).push(e);
+    });
+    const tot = { h:0, hs25:0, hs50:0, paniers:0, transport:0, jours:0, zones:{}, abs:{} };
+    const wk = [];
+    [...weeks.keys()].sort().forEach(k => {
+      const L = weeks.get(k); const h = L.reduce((s,e)=>s+hours(e),0);
+      const hs25 = Math.min(Math.max(h-35,0), 8), hs50 = Math.max(h-43,0);
+      wk.push({ k, L, h, hs25, hs50 });
+      tot.h += h; tot.hs25 += hs25; tot.hs50 += hs50;
+    });
+    list.forEach(e => {
+      if (e.type!=="travail") { tot.abs[e.type]=(tot.abs[e.type]||0)+1; return; }
+      tot.jours++;
+      if (e.panier) tot.paniers++;
+      if (e.transport) tot.transport++;
+      tot.zones[e.zone]=(tot.zones[e.zone]||0)+1;
+    });
+    return { list, wk, tot };
+  }
+  const zoneTxt = tot => ZONES.filter(z=>tot.zones[z]).map(z=>`Zone ${z} : ${tot.zones[z]} j`).join(" · ");
+  function renderRecap(){
+    const { wk, tot } = compute();
+    const abs = Object.entries(tot.abs).map(([t,n])=>`${TYPES[t]} : ${n} j`).join(" · ");
+    $("r-kpis").innerHTML = `
+      <div class="kpi"><div class="l">Heures totales</div><div class="v">${fmtH(tot.h)}</div></div>
+      <div class="kpi"><div class="l">Jours travaillés</div><div class="v">${tot.jours}</div></div>
+      <div class="kpi"><div class="l">Heures sup 25 %</div><div class="v">${fmtH(tot.hs25)}</div></div>
+      <div class="kpi"><div class="l">Heures sup 50 %</div><div class="v">${fmtH(tot.hs50)}</div></div>
+      <div class="kpi"><div class="l">Paniers repas</div><div class="v">${tot.paniers}</div></div>
+      <div class="kpi"><div class="l">Jours transport perso</div><div class="v">${tot.transport}</div></div>
+      <div class="kpi" style="grid-column:1/-1"><div class="l">Jours par zone (trajet)</div><div style="font-weight:600">${zoneTxt(tot) || "—"}</div></div>
+      ${abs ? `<div class="kpi" style="grid-column:1/-1"><div class="l">Absences</div><div style="font-weight:600">${abs}</div></div>` : ""}`;
+    $("r-weeks").innerHTML = wk.length ? wk.map(w => `
+      <div style="margin-bottom:14px">
+        <div style="display:flex;justify-content:space-between;font-weight:650"><span>Semaine ${weekNo(parseD(w.k))} (lun. ${parseD(w.k).toLocaleDateString("fr-FR")})</span><span>${fmtH(w.h)}</span></div>
+        ${w.hs25||w.hs50 ? `<div class="muted">dont HS 25 % : ${fmtH(w.hs25)}${w.hs50?" · HS 50 % : "+fmtH(w.hs50):""}</div>`:""}
+        <table><tbody>${w.L.map(e=>`<tr><td>${frDate(e.date)}</td><td>${e.type==="travail"?esc(e.chantier):TYPES[e.type]}</td><td class="n">${e.type==="travail"?fmtH(hours(e)):"—"}</td></tr>`).join("")}</tbody></table>
+      </div>`).join("") : `<p class="muted">Aucune saisie sur la période.</p>`;
+  }
+  function setWeek(){ const m=monday(new Date()); const s=new Date(m); s.setDate(s.getDate()+6); $("r-du").value=iso(m); $("r-au").value=iso(s); renderRecap(); }
+  function setMonth(){ const d=new Date(); $("r-du").value=iso(new Date(d.getFullYear(),d.getMonth(),1)); $("r-au").value=iso(new Date(d.getFullYear(),d.getMonth()+1,0)); renderRecap(); }
+  $("r-semaine").addEventListener("click", setWeek);
+  $("r-mois").addEventListener("click", setMonth);
+  $("r-du").addEventListener("change", renderRecap);
+  $("r-au").addEventListener("change", renderRecap);
+
+  function csv(){
+    const { list, wk, tot } = compute(); const { du, au } = period();
+    const q = v => `"${String(v??"").replace(/"/g,'""')}"`;
+    const rows = [
+      ["KERVELLA COUVERTURE – Feuille d'heures"], ["Salarié", profile.nom], ["Période", parseD(du).toLocaleDateString("fr-FR")+" au "+parseD(au).toLocaleDateString("fr-FR")], [],
+      ["Date","Jour","Type","Chantier","Adresse","Distance atelier (km)","Début","Fin","Pause (min)","Heures","Zone","Zone calculée","Panier","Transport perso","Remarque"]
+    ];
+    list.forEach(e => { rows.push([
+      parseD(e.date).toLocaleDateString("fr-FR"), parseD(e.date).toLocaleDateString("fr-FR",{weekday:"long"}), TYPES[e.type],
+      e.type==="travail"?e.chantier:"", e.type==="travail"?(e.adresse||""):"", e.type==="travail"&&e.distKm!=null?num(e.distKm):"", e.type==="travail"?e.debut:"", e.type==="travail"?e.fin:"", e.type==="travail"?e.pause:"",
+      num(hours(e)), e.type==="travail"?e.zone:"", e.type==="travail"?(e.zoneAuto ? (e.zoneAuto===e.zone ? e.zoneAuto : e.zoneAuto+" (MODIFIÉE)") : "non calculée"):"", e.type==="travail"&&e.panier?1:"", e.type==="travail"&&e.transport?1:"", e.notes ]); });
+    rows.push([], ["Semaine","Heures","HS 25 %","HS 50 %"]);
+    wk.forEach(w => rows.push(["S"+weekNo(parseD(w.k))+" (lun. "+parseD(w.k).toLocaleDateString("fr-FR")+")", num(w.h), num(w.hs25), num(w.hs50)]));
+    rows.push([], ["TOTAUX"], ["Heures", num(tot.h)], ["HS 25 %", num(tot.hs25)], ["HS 50 %", num(tot.hs50)],
+      ["Jours travaillés", tot.jours], ["Paniers repas", tot.paniers], ["Jours transport perso", tot.transport]);
+    ZONES.forEach(z => { if (tot.zones[z]) rows.push(["Jours zone "+z, tot.zones[z]]); });
+    Object.entries(tot.abs).forEach(([t,n]) => rows.push([TYPES[t]+" (jours)", n]));
+    return "﻿" + rows.map(r => r.map(q).join(";")).join("\r\n");
+  }
+  function fileName(){ const { du, au } = period(); return `heures_${profile.nom.replace(/[^\p{L}\p{N}]+/gu,"_")}_${du}_${au}.csv`; }
+  function textSummary(){
+    const { tot } = compute(); const { du, au } = period();
+    return `Feuille d'heures – ${profile.nom}\nDu ${parseD(du).toLocaleDateString("fr-FR")} au ${parseD(au).toLocaleDateString("fr-FR")}\n`+
+      `Heures : ${fmtH(tot.h)} (HS25 : ${fmtH(tot.hs25)} · HS50 : ${fmtH(tot.hs50)})\nJours travaillés : ${tot.jours}\n`+
+      `Paniers repas : ${tot.paniers}\nJours par zone : ${zoneTxt(tot) || "—"}\nJours transport perso : ${tot.transport}`;
+  }
+  function download(name, content, type){
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([content],{type})); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  $("r-csv").addEventListener("click", () => { if (!compute().list.length) return toast("Rien à exporter"); download(fileName(), csv(), "text/csv;charset=utf-8"); });
+  $("r-share").addEventListener("click", async () => {
+    if (!compute().list.length) return toast("Rien à envoyer sur la période");
+    const file = new File([csv()], fileName(), { type:"text/csv" });
+    try {
+      if (navigator.canShare && navigator.canShare({ files:[file] })) {
+        await navigator.share({ title:"Feuille d'heures", text:textSummary(), files:[file] });
+      } else if (navigator.share) {
+        await navigator.share({ title:"Feuille d'heures", text:textSummary() });
+      } else {
+        download(fileName(), csv(), "text/csv;charset=utf-8");
+        try { await navigator.clipboard.writeText(textSummary()); toast("Fichier téléchargé, résumé copié"); } catch { toast("Fichier téléchargé"); }
+      }
+    } catch (err) { if (err.name!=="AbortError") toast("Partage impossible : utilisez « Fichier Excel »"); }
+  });
+  $("r-print").addEventListener("click", () => {
+    const { list, wk, tot } = compute(); const { du, au } = period();
+    if (!list.length) return toast("Rien à imprimer");
+    $("print").innerHTML = `
+      <h1>KERVELLA COUVERTURE – Feuille d'heures</h1>
+      <div><b>Salarié :</b> ${esc(profile.nom)} &nbsp; <b>Période :</b> ${parseD(du).toLocaleDateString("fr-FR")} au ${parseD(au).toLocaleDateString("fr-FR")}</div>
+      <table style="margin-top:8px"><thead><tr><th>Date</th><th>Type / Chantier</th><th>Horaires</th><th class="n">Heures</th><th>Zone</th><th class="n">Panier</th><th class="n">Transp. perso</th></tr></thead>
+      <tbody>${list.map(e=>{return `<tr><td>${frDate(e.date)}</td><td>${e.type==="travail"?esc(e.chantier):TYPES[e.type]}</td><td>${e.type==="travail"?e.debut+"–"+e.fin+" (−"+e.pause+")":""}</td><td class="n">${e.type==="travail"?num(hours(e)):""}</td><td>${e.type==="travail"?e.zone+(e.distKm!=null?" ("+num(e.distKm)+" km)":"")+(e.zoneAuto&&e.zoneAuto!==e.zone?" *modifiée, calc. "+e.zoneAuto:""):""}</td><td class="n">${e.type==="travail"&&e.panier?"1":""}</td><td class="n">${e.type==="travail"&&e.transport?"1":""}</td></tr>`;}).join("")}</tbody></table>
+      <table style="margin-top:8px;width:60%"><tbody>
+        ${wk.map(w=>`<tr><td>Semaine ${weekNo(parseD(w.k))}</td><td class="n">${num(w.h)} h</td><td class="n">HS25 ${num(w.hs25)}</td><td class="n">HS50 ${num(w.hs50)}</td></tr>`).join("")}
+        <tr><td><b>Total heures</b></td><td class="n"><b>${num(tot.h)} h</b></td><td class="n">HS25 ${num(tot.hs25)}</td><td class="n">HS50 ${num(tot.hs50)}</td></tr>
+        <tr><td>Paniers repas</td><td class="n">${tot.paniers}</td><td colspan="2"></td></tr>
+        <tr><td>Jours transport perso</td><td class="n">${tot.transport}</td><td colspan="2"></td></tr>
+        <tr><td>Jours par zone</td><td colspan="3">${zoneTxt(tot)}</td></tr>
+      </tbody></table>
+      <div class="sig"><div>Signature du salarié</div><div>Visa employeur</div></div>`;
+    window.print();
+  });
+
+  // ---------- Réglages ----------
+  function renderSettings(){ $("s-nom").value = profile.nom; }
+  $("s-nom-save").addEventListener("click", () => { const n=$("s-nom").value.trim(); if(!n) return toast("Nom vide"); profile.nom=n; save(LS.profile,profile); renderWho(); toast("Nom enregistré"); });
+  $("s-purge").addEventListener("click", () => {
+    const du = prompt("Supprimer les saisies À PARTIR du (AAAA-MM-JJ) :"); if (!du) return;
+    const au = prompt("JUSQU'AU (AAAA-MM-JJ) :"); if (!au) return;
+    const n = entries.filter(e => e.date>=du && e.date<=au).length;
+    if (!n) return toast("Aucune saisie sur cette période");
+    if (confirm(`Supprimer définitivement ${n} journée(s) du ${du} au ${au} ? Pensez à envoyer le récap avant.`)){
+      entries = entries.filter(e => !(e.date>=du && e.date<=au)); save(LS.entries, entries); toast(`${n} journée(s) supprimée(s)`);
+    }
+  });
+
+  // ---------- Init ----------
+  fillZones(); fillChantiers(); renderWho(); refineAtelier();
+  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
+  const now = new Date(); $("l-mois").value = `${now.getFullYear()}-${pad(now.getMonth()+1)}`;
+  setMonth();
+  resetForm();
+  if (!profile.nom) { document.querySelectorAll("main > section").forEach(s=>s.classList.add("hidden")); $("tab-profil").classList.remove("hidden"); }
+})();
+</script>
+</body>
+</html>
