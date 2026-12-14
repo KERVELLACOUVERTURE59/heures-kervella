@@ -276,9 +276,11 @@
 
   function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("on"); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("on"),2200); }
 
+  const CFA_H = 7;   // une journée de CFA compte 7 h dans les compteurs
   const toMin = t => { const [h,m] = t.split(":").map(Number); return h*60+m; };
   const span = (a,b) => (a && b) ? Math.max(0, toMin(b)-toMin(a)) : 0;
   function hours(e){
+    if (e.type === "cfa") return CFA_H;
     if (e.type !== "travail") return 0;
     if (e.debut !== undefined && e.m1 === undefined) {           // ancien format (début / fin / pause)
       if (!e.debut || !e.fin) return 0;
@@ -288,6 +290,7 @@
     return (span(e.m1,e.m2) + span(e.a1,e.a2))/60;
   }
   function horaires(e){
+    if (e.type === "cfa") return "Journée CFA (7 h)";
     if (e.type !== "travail") return "";
     if (e.debut !== undefined && e.m1 === undefined) return `${e.debut}–${e.fin} (pause ${e.pause} min)`;
     const m = e.m1&&e.m2 ? `${e.m1}–${e.m2}` : "", a = e.a1&&e.a2 ? `${e.a1}–${e.a2}` : "";
@@ -524,7 +527,7 @@
       <div><div class="d">${frDate(e.date)}</div>
         <div class="s">${e.type==="travail" ? esc(e.chantier)+" · "+horaires(e) : ""}${e.notes?" · "+esc(e.notes):""}</div>
         <div>${tags}</div></div>
-      <div class="r"><b>${e.type==="travail"?fmtH(h):"—"}</b><br>
+      <div class="r"><b>${h?fmtH(h):"—"}</b><br>
         <button class="btn sec" style="padding:6px 10px;margin-top:6px;width:auto;font-size:13px" data-edit="${e.id}">Modifier</button>
         <button class="btn bad" style="padding:6px 10px;margin-top:6px;width:auto;font-size:13px" data-del="${e.id}">Suppr.</button>
       </div></div>`;
@@ -594,7 +597,7 @@
       <div style="margin-bottom:14px">
         <div style="display:flex;justify-content:space-between;font-weight:650"><span>Semaine ${weekNo(parseD(w.k))} (lun. ${parseD(w.k).toLocaleDateString("fr-FR")})</span><span>${fmtH(w.h)}</span></div>
         ${w.hs25||w.hs50 ? `<div class="muted">dont HS 25 % : ${fmtH(w.hs25)}${w.hs50?" · HS 50 % : "+fmtH(w.hs50):""}</div>`:""}
-        <table><tbody>${w.L.map(e=>`<tr><td>${frDate(e.date)}</td><td>${e.type==="travail"?esc(e.chantier):TYPES[e.type]}</td><td class="n">${e.type==="travail"?fmtH(hours(e)):"—"}</td></tr>`).join("")}</tbody></table>
+        <table><tbody>${w.L.map(e=>`<tr><td>${frDate(e.date)}</td><td>${e.type==="travail"?esc(e.chantier):TYPES[e.type]}</td><td class="n">${hours(e)?fmtH(hours(e)):"—"}</td></tr>`).join("")}</tbody></table>
       </div>`).join("") : `<p class="muted">Aucune saisie sur la période.</p>`;
   }
   function setWeek(){ const m=monday(new Date()); const s=new Date(m); s.setDate(s.getDate()+6); $("r-du").value=iso(m); $("r-au").value=iso(s); renderRecap(); }
@@ -656,7 +659,7 @@
       <h1>KERVELLA COUVERTURE – Feuille d'heures</h1>
       <div><b>Salarié :</b> ${esc(profile.nom)} &nbsp; <b>Période :</b> ${parseD(du).toLocaleDateString("fr-FR")} au ${parseD(au).toLocaleDateString("fr-FR")}</div>
       <table style="margin-top:8px"><thead><tr><th>Date</th><th>Type / Chantier</th><th>Horaires</th><th class="n">Heures</th><th>Zone</th><th class="n">Panier</th><th class="n">Transp. perso</th></tr></thead>
-      <tbody>${list.map(e=>{return `<tr><td>${frDate(e.date)}</td><td>${e.type==="travail"?esc(e.chantier):TYPES[e.type]}</td><td>${horaires(e)}</td><td class="n">${e.type==="travail"?num(hours(e)):""}</td><td>${e.type==="travail"?e.zone+(e.distKm!=null?" ("+num(e.distKm)+" km)":"")+(e.zoneAuto&&e.zoneAuto!==e.zone?" *modifiée, calc. "+e.zoneAuto:""):""}</td><td class="n">${e.type==="travail"&&e.panier?"1":""}</td><td class="n">${e.type==="travail"&&e.transport?"1":""}</td></tr>`;}).join("")}</tbody></table>
+      <tbody>${list.map(e=>{return `<tr><td>${frDate(e.date)}</td><td>${e.type==="travail"?esc(e.chantier):TYPES[e.type]}</td><td>${horaires(e)}</td><td class="n">${hours(e)?num(hours(e)):""}</td><td>${e.type==="travail"?e.zone+(e.distKm!=null?" ("+num(e.distKm)+" km)":"")+(e.zoneAuto&&e.zoneAuto!==e.zone?" *modifiée, calc. "+e.zoneAuto:""):""}</td><td class="n">${e.type==="travail"&&e.panier?"1":""}</td><td class="n">${e.type==="travail"&&e.transport?"1":""}</td></tr>`;}).join("")}</tbody></table>
       <table style="margin-top:8px;width:60%"><tbody>
         ${wk.map(w=>`<tr><td>Semaine ${weekNo(parseD(w.k))}</td><td class="n">${num(w.h)} h</td><td class="n">HS25 ${num(w.hs25)}</td><td class="n">HS50 ${num(w.hs50)}</td></tr>`).join("")}
         <tr><td><b>Total heures</b></td><td class="n"><b>${num(tot.h)} h</b></td><td class="n">HS25 ${num(tot.hs25)}</td><td class="n">HS50 ${num(tot.hs50)}</td></tr>
